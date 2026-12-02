@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!-- paid-programs.html
+     Paid Programs page for the School of Home Ownership. Each card's button goes to its Kajabi landing page.
+     Depends on: styles.css, site-menu.js, alpine-3.17.5.min.js, card pictures in /programs/ -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paid Programs | School of Home Ownership</title>
+<meta name="description" content="Choose the School of Home Ownership program that matches where you are on your homeownership journey, from first home buyers to investors and renovators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;600;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="site-menu.js"></script>
+<script defer src="alpine-3.17.5.min.js"></script>
+</head>
+<body x-data="siteMenu()">
+
+<div class="topbar">
+  Free intro call: <a href="https://calendly.com/schoolofhomeownership/intro">book your spot &rarr;</a>
+</div>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="/"><img alt="The School of Home Ownership" src="/images/tsoho-logo.png"></a>
+    <ul id="menu" :class="{ open: isMenuOpen }">
+      <li><a href="/paid-programs" aria-current="page">Paid Programs</a></li>
+      <li><a href="/free-education">Free Education</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/advocate">Advocate</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/about">About Christina</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
+      <li><a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/login">Log in</a></li>
+    </ul>
+    <button class="menu-toggle" aria-label="Menu" @click="toggleMenu()" :aria-expanded="isMenuOpen">&#9776;</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="page-hero" aria-label="Paid Programs">
+    <p class="eyebrow">Coaching &amp; courses</p>
+    <h1>Paid Programs</h1>
+    <p>Choose the program that matches where you are on your homeownership journey. Every program is built on Christina's 25+ years of experience as a mortgage broker and property investor, with 45+ properties bought and sold.</p>
+  </section>
+
+  <section class="program-list" aria-label="Paid Programs">
+    <article class="program">
+      <div class="program-media">
+        <img src="/programs/she-fhb.jpg" alt="You've Got This: First Home Buyers" width="1920" height="1080" loading="lazy">
+      </div>
+      <div class="program-body">
+        <p class="program-meta">Online program</p>
+        <h2>You've Got This: First Home Buyers</h2>
+        <p>For first home buyers who want to understand the process, avoid costly mistakes and buy their first home with confidence.</p>
+        <p class="program-note">Book a free session with Christina to find your best pathway.</p>
+        <!-- Button goes to the Kajabi landing page: paste its URL in the href -->
+        <a class="btn btn-primary" href="#kajabi-url-needed">Book a Free Session</a>
+      </div>
+    </article>
+
+    <article class="program">
+      <div class="program-media">
+        <img src="/programs/she-general.jpg" alt="She's Got This: Women's Financial Empowerment, Home Ownership Post Divorce" width="1920" height="1080" loading="lazy">
+      </div>
+      <div class="program-body">
+        <p class="program-meta">Online program for women going forward after divorce</p>
+        <h2>She's Got This</h2>
+        <p>Practical, supportive guidance for women rebuilding their finances and finding their way back to secure homeownership after separation or divorce.</p>
+        <p class="program-note">Book a free session with Christina to find your best pathway.</p>
+        <!-- Button goes to the Kajabi landing page: paste its URL in the href -->
+        <a class="btn btn-primary" href="#kajabi-url-needed">Book a Free Session</a>
+      </div>
+    </article>
+
+    <article class="program">
+      <div class="program-media">
+        <img src="/programs/keys.jpg" alt="Keys to an Unaffordable Housing Market" width="1920" height="1080" loading="lazy">
+      </div>
+      <div class="program-body">
+        <p class="program-meta">Online course</p>
+        <h2>Get Into a Home &ndash; Keys to an Unaffordable Housing Market</h2>
+        <p>A step-by-step online course to take you from wanting a home to getting the keys, with practical guidance on finance, strategy and buying with confidence.</p>
+        <!-- Button goes to the Kajabi landing page: paste its URL in the href -->
+        <a class="btn btn-primary" href="#kajabi-url-needed">Enrol Now</a>
+      </div>
+    </article>
+
+    <article class="program">
+      <div class="program-media">
+        <img src="/programs/inv.jpg" alt="You've Got This for Investors" width="1920" height="1080" loading="lazy">
+      </div>
+      <div class="program-body">
+        <p class="program-meta">Online program</p>
+        <h2>You've Got This: Investors</h2>
+        <p>For people building a property portfolio who want a clear strategy, smarter finance structures and fewer expensive surprises.</p>
+        <p class="program-note">Book a free session with Christina to find your best pathway.</p>
+        <!-- Button goes to the Kajabi landing page: paste its URL in the href -->
+        <a class="btn btn-primary" href="#kajabi-url-needed">Book a Free Session</a>
+      </div>
+    </article>
+
+    <article class="program">
+      <div class="program-media">
+        <img src="/programs/up-down.jpg" alt="You've Got This for Upsizers and Downsizers" width="1920" height="1080" loading="lazy">
+      </div>
+      <div class="program-body">
+        <p class="program-meta">Online program</p>
+        <h2>You've Got This: Upsizers &amp; Downsizers</h2>
+        <p>For homeowners moving up or scaling down who want to time the move well, manage the finance and protect their position.</p>
+        <p class="program-note">Book a free session with Christina to find your best pathway.</p>
+        <!-- Button goes to the Kajabi landing page: paste its URL in the href -->
+        <a class="btn btn-primary" href="#kajabi-url-needed">Book a Free Session</a>
+      </div>
+    </article>
+
+    <article class="program">
+      <div class="program-media">
+        <img src="/programs/reno.jpg" alt="You've Got This: Renovating" width="1920" height="1080" loading="lazy">
+      </div>
+      <div class="program-body">
+        <p class="program-meta">Online program</p>
+        <h2>You've Got This: Renovating</h2>
+        <p>For anyone planning to renovate who wants to add value, budget wisely and avoid the mistakes that turn a renovation into a headache.</p>
+        <p class="program-note">Book a free session with Christina to find your best pathway.</p>
+        <!-- Button goes to the Kajabi landing page: paste its URL in the href -->
+        <a class="btn btn-primary" href="#kajabi-url-needed">Book a Free Session</a>
+      </div>
+    </article>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>&copy; 2026 School of Home Ownership</div>
+      <ul>
+        <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
+        <li><a href="https://calendly.com/schoolofhomeownership/intro">Book a Free Session</a></li>
+        <li><a href="https://www.schoolofhomeownership.com.au/feedback">Feedback</a></li>
+        <li><a href="https://www.schoolofhomeownership.com.au/privacy-policy">Privacy Policy</a></li>
+      </ul>
+    </div>
+    <p class="legal">[Add credit licence / credit representative details and general advice disclaimer here.]</p>
+  </div>
+</footer>
+
+</body>
+</html>
