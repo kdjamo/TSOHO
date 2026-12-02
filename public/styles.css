@@ -163,15 +163,11 @@ footer{margin-top:72px;background:var(--teal-dark);color:#cfe7ea;padding:48px 0 
 
 /* ---------- inner pages (paid programs, free education) ---------- */
 
-/* current page in the menu */
-.nav ul a[aria-current="page"]{color:var(--teal);box-shadow:inset 0 -3px 0 var(--aqua)}
-
-/* title banner at the top of an inner page */
+/* title banner at the top of an inner page (kept short so the cards show straight away) */
 .page-hero{background:linear-gradient(135deg,var(--teal) 0%,var(--teal-dark) 100%);color:#fff;
-  border-radius:var(--radius);padding:68px 32px;text-align:center}
-.page-hero .eyebrow{color:var(--aqua)}
-.page-hero h1{font-size:clamp(2.2rem,4.6vw,3.4rem);font-weight:700}
-.page-hero p{max-width:740px;margin:18px auto 0;font-size:1.1rem;opacity:.92}
+  border-radius:var(--radius);padding:28px 32px;text-align:center}
+.page-hero h1{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:700}
+.page-hero p{max-width:900px;margin:10px auto 0;font-size:1.05rem;opacity:.92}
 
 /* one program or course per card: picture left, details right */
 .program-list{display:grid;gap:32px;padding:48px 0 96px}
@@ -189,7 +185,7 @@ footer{margin-top:72px;background:var(--teal-dark);color:#cfe7ea;padding:48px 0 
 .program-body .btn{margin-top:10px}
 
 @media (max-width:980px){
-  .page-hero{padding:48px 24px}
+  .page-hero{padding:24px 20px}
   .program{grid-template-columns:1fr}
   .program-body{border-left:0;border-top:6px solid var(--aqua);padding:28px}
 }
