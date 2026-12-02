@@ -1,24 +1,180 @@
 <!DOCTYPE html>
 <!-- index.html
-     Placeholder home page. Confirms the site and deploy are working.
-     Depends on: styles.css, config.js, api.js, alpine-3.17.5.min.js -->
-<html lang="en">
+     Home page for the School of Home Ownership (migrated from the StrataProgram repo).
+     Depends on: styles.css, home-page.js, alpine-3.17.5.min.js,
+     images in /images: tsoho-logo.png, hero-christina.jpg, christina-laptop.jpg -->
+<html lang="en-AU">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>School of Home Ownership</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="config.js"></script>
-  <script src="api.js"></script>
-  <script src="home-page.js"></script>
-  <script defer src="alpine-3.17.5.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School of Home Ownership | Borrow well, Buy well and Own well</title>
+<meta name="description" content="More than mortgage broking. Coaching, education and finance guidance from Christina Jamieson, founder of the School of Home Ownership.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;600;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="home-page.js"></script>
+<script defer src="alpine-3.17.5.min.js"></script>
 </head>
-<body x-data="homePage()" x-init="loadPage()">
-  <h1 x-text="siteName"></h1>
+<body x-data="homePage()">
 
-  <p x-show="loading">Loading...</p>
-  <p x-show="errorMessage" class="error-message" x-text="errorMessage"></p>
+<div class="topbar">
+  Free intro call: <a href="https://calendly.com/schoolofhomeownership/intro">book your spot &rarr;</a>
+</div>
 
-  <p x-show="!loading && !errorMessage">The site is live. Real content coming soon.</p>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="https://www.schoolofhomeownership.com.au"><img alt="The School of Home Ownership" src="/images/tsoho-logo.png"></a>
+    <ul id="menu" :class="{ open: isMenuOpen }">
+      <li><a href="https://www.schoolofhomeownership.com.au/paid-programs">Paid Programs</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/free-education">Free Education</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/advocate">Advocate</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/about">About Christina</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
+      <li><a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/login">Log in</a></li>
+    </ul>
+    <button class="menu-toggle" aria-label="Menu" @click="toggleMenu()" :aria-expanded="isMenuOpen">&#9776;</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" aria-label="Introduction">
+    <div class="hero-copy">
+      <h1>Borrow <span class="w">well</span>, Buy <span class="w">well</span> and Own <span class="w">well</span>.</h1>
+      <h2>So much more than mortgage broking.</h2>
+      <p>Whether you're buying your first home, upsizing, downsizing or investing in property, the right knowledge can make all the difference.</p>
+      <a class="btn btn-primary" href="https://calendly.com/schoolofhomeownership/intro">Book a FREE Strategy Session</a>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Experience">
+    <div class="stat"><b>25+</b><span>Years</span><small>Property experience</small></div>
+    <div class="stat"><b>45+</b><span>Properties</span><small>Personally bought and sold</small></div>
+    <div class="stat"><b>Real</b><span>Experience</span><small>Practical property coaching</small></div>
+  </section>
+
+  <section class="intro">
+    <h2>Getting your finance approved is only half the battle.</h2>
+    <p>I'm Christina Jamieson, founder of the School of Home Ownership. With <mark>25 years in property and lending</mark> and <mark>more than 45 properties</mark> bought, sold and managed, I know it's not just about how much you can borrow. It's about what you buy, the risks you need to understand, and whether that property will support your financial future.</p>
+  </section>
+
+  <h2 class="section-title">How Christina can help you</h2>
+  <section class="cards">
+    <article class="card">
+      <div class="ico">&#128172;</div>
+      <h3>Private Coaching</h3>
+      <p>Get personalised guidance to understand your options, develop a property strategy and make more informed decisions.</p>
+      <p>Whether you're preparing to buy your first home or growing your portfolio, Christina can help you plan your next move.</p>
+      <a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/paid-programs">Learn More</a>
+    </article>
+    <article class="card">
+      <div class="ico">&#127891;</div>
+      <h3>Online Courses &amp; Financial Education</h3>
+      <p>Develop your financial street-smarts and property knowledge at your own pace.</p>
+      <p>Explore practical online courses, free resources and programs on homeownership, property investing, money management and finance.</p>
+      <a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/free-education">See Masterclass</a>
+    </article>
+    <article class="card">
+      <div class="ico">&#127968;</div>
+      <h3>Loans and Finance Solutions</h3>
+      <p>Understanding your borrowing options is an important part of making smart property decisions.</p>
+      <p>Access mortgage and finance guidance on loan options, borrowing capacity and the finance process when buying or investing.</p>
+      <a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/contact">Learn More</a>
+    </article>
+  </section>
+
+  <section class="about" id="about" aria-label="About Christina">
+    <div class="about-copy">
+      <p class="eyebrow">About</p>
+      <h2>Meet <span class="circled">Christina<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M104 4 C 40 2, 4 16, 6 32 C 8 52, 70 58, 120 56 C 176 54, 198 40, 192 24 C 186 8, 140 2, 92 6" fill="none" stroke="#3fbfb8" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span> Jamieson</h2>
+      <p class="sub">Property expert, mortgage broker, educator and founder of the School of Home Ownership.</p>
+      <p>With more than 25 years in property and mortgage broking, Christina has built a career around helping people understand what they're buying, not only how to fund it.</p>
+      <p>Her focus is simple: give you the knowledge, confidence and strategies to build lasting financial security for yourself and your family.</p>
+      <ul class="priorities">
+        <li>Empowering women across generations</li>
+        <li>Supporting women rebuilding their lives after separation and domestic and family violence</li>
+        <li>Helping parents give their children a path to home ownership</li>
+      </ul>
+      <a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/about">Learn more about Christina</a>
+    </div>
+    <div class="about-img">
+      <img src="/images/christina-laptop.jpg" alt="Christina Jamieson smiling while working on her laptop at a cafe table" loading="lazy">
+    </div>
+  </section>
+
+  <section class="sponsor" aria-label="Sponsorship">
+    <span class="tag">Proud Sponsor</span>
+    <div>
+      <h3>Inside Family Law Awards 2026</h3>
+      <p>Recognising people who go above and beyond to support women through some of the hardest periods of their lives.</p>
+    </div>
+  </section>
+
+  <h2 class="section-title" id="faq-title">Frequently Asked Questions</h2>
+  <section class="faq" aria-labelledby="faq-title">
+    <div class="faq-grid">
+     <div class="faq-col">
+      <details open>
+        <summary>What is the School of Home Ownership?</summary>
+        <p>It’s a place designed to help everyday Australians make smarter, more confident moves in property and finance. Founded by licensed mortgage broker and property advisor Christina Jamieson—who brings over 25 years of hands-on property experience and 45+ personal transactions—we blend expert loan structuring with real-world property education. Our heart behind this is simple: to help you borrow well, buy well, and own well.</p>
+      </details>
+      <details>
+        <summary>How are you different from a regular mortgage broker?</summary>
+        <p>A traditional broker's job usually finishes the second your loan gets approved. But at the School of Home Ownership, we know your loan is only half the battle. We look at the whole picture—helping you spot potential property risks, understand what due diligence to run, and make sure the home or investment you're buying actually serves your long-term life goals.</p>
+      </details>
+      <details>
+        <summary>Can you help me buy my first home?</summary>
+        <p>Absolutely. Breaking into the market for the first time can feel overwhelming, but we walk you through it step-by-step. From working out your true borrowing capacity and finding the right loan, to teaching you what to look for at open homes so you don't make an expensive mistake, we've got your back.</p>
+      </details>
+      <details>
+        <summary>Can you help parents who want to help their kids buy property?</summary>
+        <p>Yes, absolutely. Family support is often the key to getting young adults started, but it has to be done safely. We help parents and their children map out smart, secure strategies (like family guarantees or co-buying structures) that protect the parents' retirement while giving the kids a solid, independent start.</p>
+      </details>
+     </div>
+     <div class="faq-col">
+      <details>
+        <summary>Do you work with property investors?</summary>
+        <p>We certainly do. Whether you're buying your first investment property or growing a portfolio, we help you set up your finance correctly, review your borrowing power, and approach property selection with a clear, analytical eye. We focus on cash flow, holding costs, and long-term growth—not just pushing paperwork through for a loan.</p>
+      </details>
+      <details>
+        <summary>Can you help me understand strata reports before buying a unit or townhouse?</summary>
+        <p>Yes! Buying strata in NSW can hide nasty surprises if you don't know what to look for. We help you look past the surface to understand strata records, uncover building defect histories, check maintenance funds, and spot special levies before you sign a contract or hand over a deposit.</p>
+      </details>
+      <details>
+        <summary>Can you help me buy or refinance a home after a separation or divorce?</summary>
+        <p>Separation changes everything, and housing is usually one of the biggest stress points. We provide a supportive, judgment-free space to help you figure out your borrowing position, explore refinancing or asset-splitting options, and create a clear financial strategy for your next chapter.</p>
+      </details>
+      <details>
+        <summary>How much does it cost to work with you?</summary>
+        <p>It completely depends on what you need help with. Standard mortgage broking is generally covered by lender commissions, while our specialised property education, coaching, and advisory packages have clear, upfront pricing. We always lay everything out transparently so there are never any surprises.</p>
+      </details>
+     </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <h2>We believe you deserve to know <em>more</em> before you buy.</h2>
+    <p>Book a free strategy session and let's talk through where you are and what your next step could be.</p>
+    <a class="btn btn-primary" href="https://calendly.com/schoolofhomeownership/intro">Book a FREE Strategy Session</a>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>&copy; 2026 School of Home Ownership</div>
+      <ul>
+        <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
+        <li><a href="https://calendly.com/schoolofhomeownership/intro">Book a Free Session</a></li>
+        <li><a href="https://www.schoolofhomeownership.com.au/feedback">Feedback</a></li>
+        <li><a href="https://www.schoolofhomeownership.com.au/privacy-policy">Privacy Policy</a></li>
+      </ul>
+    </div>
+    <p class="legal">[Add credit licence / credit representative details and general advice disclaimer here.]</p>
+  </div>
+</footer>
+
 </body>
 </html>

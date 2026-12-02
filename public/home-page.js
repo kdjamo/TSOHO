@@ -1,18 +1,14 @@
 // home-page.js
-// Alpine data for index.html: the standard loading / errorMessage / data trio.
-// Depends on: config.js (SITE_CONFIG). Will use api.js once a backend is chosen.
+// Alpine data for index.html. The page is static, so the only behaviour is the
+// phone menu button. Depends on: alpine-3.17.5.min.js (loaded after this file).
 
 function homePage() {
   return {
-    loading: true,
-    errorMessage: "",
-    data: null,
-    siteName: SITE_CONFIG.siteName,
+    isMenuOpen: false,
 
-    async loadPage() {
-      // Nothing to load yet. When a backend exists, call callApi() here
-      // and set this.data or this.errorMessage from the result.
-      this.loading = false;
+    // Opens or closes the menu on small screens (the CSS hides the list until "open").
+    toggleMenu() {
+      this.isMenuOpen = !this.isMenuOpen;
     },
   };
 }
