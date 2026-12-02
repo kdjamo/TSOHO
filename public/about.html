@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- about.html
+     About Christina page for the School of Home Ownership. Christina's story, how she helps and who she helps. Buttons go to Calendly and the free masterclasses.
+     Depends on: styles.css, alpine-3.17.5.min.js, images in /images: hero-christina.jpg, christina-laptop.jpg, tab icons in the site root (favicon.ico, favicon.png, apple-touch-icon.png) -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Christina | School of Home Ownership</title>
+<meta name="description" content="Meet Christina Jamieson, property expert, educator and founder of the School of Home Ownership. 25+ years in property and 45+ properties bought and sold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;600;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script defer src="alpine-3.17.5.min.js"></script>
+</head>
+<body x-data="{ isMenuOpen: false }">
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="/"><img alt="The School of Home Ownership" src="/images/tsoho-logo.png"></a>
+    <ul id="menu" :class="{ open: isMenuOpen }">
+      <li><a href="/paid-programs">Paid Programs</a></li>
+      <li><a href="/free-education">Free Education</a></li>
+      <li><a href="/about" aria-current="page">About</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
+      <li><a href="https://www.schoolofhomeownership.com.au/login">Log in</a></li>
+    </ul>
+    <button class="menu-toggle" type="button" aria-label="Menu" :aria-expanded="isMenuOpen" @click="isMenuOpen = !isMenuOpen"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="about-hero" aria-label="About Christina">
+    <div class="about-hero-copy">
+      <p class="eyebrow">About Christina</p>
+      <h1>Hi, I'm Christina.</h1>
+      <p class="about-hero-role">Property expert, educator and founder of the School of Home Ownership.</p>
+      <p class="about-hero-intro">For more than 25 years I've been buying and selling property, and learning how the right finance can make or break the result. I help everyday Australians understand what they're buying, not only how to fund it.</p>
+      <ul class="tags" aria-label="People I work with">
+        <li>First home buyers</li>
+        <li>Investors and rentvestors</li>
+        <li>Upsizers and downsizers</li>
+        <li>Women starting over</li>
+        <li>Parents helping their kids</li>
+      </ul>
+      <div class="about-hero-actions">
+        <a class="btn btn-primary" href="https://calendly.com/schoolofhomeownership/intro">Book a FREE Strategy Session</a>
+        <a class="btn btn-ghost" href="/free-education">Watch a free masterclass</a>
+      </div>
+    </div>
+    <div class="about-hero-photo">
+      <img src="/images/hero-christina.jpg" alt="Christina Jamieson, founder of the School of Home Ownership">
+    </div>
+  </section>
+
+  <section class="stats stats-flat" aria-label="Experience">
+    <div class="stat"><b>25+</b><span>Years</span><small>In property</small></div>
+    <div class="stat"><b>45+</b><span>Properties</span><small>Bought and sold</small></div>
+    <div class="stat"><b>Finance</b><span>My edge</span><small>Knowing what lenders look for</small></div>
+  </section>
+
+  <section class="about" aria-label="My story">
+    <div class="about-copy">
+      <p class="eyebrow">My story</p>
+      <h2>Property first. Finance is the power.</h2>
+      <p>I've bought and sold more than 45 properties, so I've seen first-hand what separates a smart purchase from an expensive lesson. The property you choose matters. So does the way you fund it.</p>
+      <p>I couldn't find a broker who understood what an investor really needs, so I did the research myself: lenders, loan structures and how each decision affects the next purchase. That's how I became a mortgage broker, and it's why finance is my edge. Getting your finance approved is only half the battle. The other half is knowing what to buy and what risks to look for.</p>
+      <ul class="priorities" aria-label="Who I especially support">
+        <li>Empowering women across generations</li>
+        <li>Supporting women rebuilding their lives after separation and domestic and family violence</li>
+        <li>Helping parents give their children a path to home ownership</li>
+      </ul>
+    </div>
+    <div class="about-img">
+      <img src="/images/christina-laptop.jpg" alt="Christina Jamieson smiling while working on her laptop at a cafe table" loading="lazy">
+    </div>
+  </section>
+
+  <h2 class="section-title">How I help you buy well and own well</h2>
+  <section class="cards cards-tight" aria-label="How Christina helps">
+    <article class="card">
+      <div class="ico">&#128269;</div>
+      <h3>Know what you're buying</h3>
+      <p>The property comes before the loan. I help you look past the surface at strata records, building defect histories, maintenance funds and special levies, so there are fewer surprises after you sign.</p>
+    </article>
+    <article class="card">
+      <div class="ico">&#128200;</div>
+      <h3>Borrow with your next move in mind</h3>
+      <p>A poor early loan can cost hundreds of thousands over time. I focus on your future borrowing power and on loan structures that keep your options open, so today's purchase doesn't block tomorrow's.</p>
+    </article>
+    <article class="card">
+      <div class="ico">&#128273;</div>
+      <h3>Keep going after settlement</h3>
+      <p>Getting the keys isn't the finish line. I help you understand strata, plan your next purchase and keep building from there.</p>
+    </article>
+  </section>
+
+  <div class="section-cta">
+    <a class="btn btn-primary" href="https://calendly.com/schoolofhomeownership/intro">Book a FREE Strategy Session</a>
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>&copy; 2026 School of Home Ownership</div>
+      <ul>
+        <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
+        <li><a href="https://calendly.com/schoolofhomeownership/intro">Book a Free Session</a></li>
+        <li><a href="https://www.schoolofhomeownership.com.au/feedback">Feedback</a></li>
+        <li><a href="https://www.schoolofhomeownership.com.au/privacy-policy">Privacy Policy</a></li>
+      </ul>
+    </div>
+    <p class="legal">[Add credit licence / credit representative details and general advice disclaimer here.]</p>
+  </div>
+</footer>
+
+</body>
+</html>

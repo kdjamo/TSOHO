@@ -193,3 +193,46 @@ footer{margin-top:72px;background:var(--teal-dark);color:#cfe7ea;padding:48px 0 
   .program{grid-template-columns:1fr}
   .program-body{border-left:0;border-top:6px solid var(--aqua);padding:28px}
 }
+
+
+/* ---------- about page ---------- */
+
+.btn-ghost{background:transparent;color:var(--teal);border:2px solid var(--teal);padding:13px 26px}
+.btn-ghost:hover{background:var(--teal);color:#fff}
+
+/* opening block: words left, photo right with a brand-yellow circle behind it */
+.about-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:24px 0 8px}
+.about-hero h1{font-size:clamp(2.6rem,5.4vw,4.2rem);color:var(--teal);font-weight:700}
+.about-hero-copy .about-hero-role{font-family:'Fira Sans',system-ui,sans-serif;font-weight:600;
+  font-size:clamp(1.15rem,2vw,1.5rem);color:#2b6b73;margin:14px 0 18px}
+.about-hero-copy .about-hero-intro{font-size:1.1rem;max-width:560px}
+.about-hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.about-hero-photo{position:relative;justify-self:center;width:100%;max-width:520px}
+.about-hero-photo::before{content:"";position:absolute;width:62%;aspect-ratio:1;border-radius:50%;
+  background:var(--sun);left:-9%;bottom:-6%;z-index:0}
+.about-hero-photo img{position:relative;z-index:1;display:block;width:100%;aspect-ratio:4/5;object-fit:cover;
+  object-position:80% top;border-radius:var(--radius);border-top-left-radius:200px;
+  box-shadow:0 18px 50px rgba(0,60,70,.18)}
+
+/* the stats strip sits under the opening block instead of overlapping it */
+.stats.stats-flat{margin:56px 0 0}
+.stats-flat + .about{margin-top:56px}
+.about + .section-title{margin-top:88px}
+
+/* people I work with: small pills in the opening block */
+.tags{list-style:none;display:flex;flex-wrap:wrap;gap:10px}
+.tags li{background:var(--mint);color:var(--teal-dark);font-weight:600;font-size:.92rem;padding:8px 16px;border-radius:999px}
+.about-hero-copy .tags{margin-top:22px}
+
+/* single button under the three cards */
+.cards.cards-tight{padding-bottom:40px}
+.section-cta{text-align:center}
+
+@media (max-width:980px){
+  .about-hero{grid-template-columns:1fr;gap:32px}
+  .about-hero-photo{max-width:420px}
+  .about-hero-photo::before{left:-4%}
+  .about-hero-photo img{aspect-ratio:1/1;border-top-left-radius:120px}
+  .stats.stats-flat{margin:40px 16px 0}
+  .about + .section-title{margin-top:56px}
+}
