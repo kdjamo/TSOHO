@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- index.html
      Home page for the School of Home Ownership (migrated from the StrataProgram repo).
-     Depends on: styles.css, site-menu.js, alpine-3.17.5.min.js,
+     Depends on: styles.css, alpine-3.17.5.min.js,
      images in /images: tsoho-logo.png, hero-christina.jpg, christina-laptop.jpg,
      tab icons in the site root: favicon.ico, favicon.png, apple-touch-icon.png -->
 <html lang="en-AU">
@@ -17,14 +17,9 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script src="site-menu.js"></script>
 <script defer src="alpine-3.17.5.min.js"></script>
 </head>
-<body x-data="siteMenu()">
-
-<div class="topbar">
-  Free intro call: <a href="https://calendly.com/schoolofhomeownership/intro">book your spot &rarr;</a>
-</div>
+<body x-data="{ isMenuOpen: false }">
 
 <header>
   <div class="wrap nav">
@@ -35,7 +30,7 @@
       <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
       <li><a href="https://www.schoolofhomeownership.com.au/login">Log in</a></li>
     </ul>
-    <button class="menu-toggle" aria-label="Menu" @click="toggleMenu()" :aria-expanded="isMenuOpen">&#9776;</button>
+    <button class="menu-toggle" type="button" aria-label="Menu" :aria-expanded="isMenuOpen" @click="isMenuOpen = !isMenuOpen"><span></span><span></span><span></span></button>
   </div>
 </header>
 

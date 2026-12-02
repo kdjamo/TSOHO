@@ -10,6 +10,7 @@
   --sun:#f7e463;         /* logo yellow */
   --ink:#0b2b31;
   --paper:#f4f8f8;
+  --mint:#d9eeec;        /* soft light green for page title banners */
   --radius:28px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -18,11 +19,6 @@ body{font-family:'Open Sans',system-ui,sans-serif;color:var(--ink);background:va
 h1,h2,h3,h4{font-family:'Fira Sans',system-ui,sans-serif;line-height:1.15}
 a{color:inherit}
 .wrap{max-width:1320px;margin:0 auto;padding:0 24px}
-
-/* top bar */
-.topbar{background:var(--aqua);color:var(--teal-dark);text-align:center;font-weight:600;font-size:.95rem;padding:10px 16px}
-.topbar a{text-decoration:none}
-.topbar a:hover{text-decoration:underline}
 
 /* header */
 header{background:#fff}
@@ -38,7 +34,15 @@ main.wrap{padding-top:28px}
 .btn-primary:hover{background:#8aece3}
 .btn-dark{background:var(--teal);color:#fff;padding:11px 22px;font-size:.98rem}
 .btn-dark:hover{background:var(--teal-dark)}
-.menu-toggle{display:none;background:none;border:0;font-size:1.8rem;cursor:pointer;color:var(--teal)}
+/* phone menu button: 52px tap area, three bars that turn into a cross when open */
+.menu-toggle{display:none;position:relative;width:52px;height:52px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.menu-toggle span{position:absolute;left:11px;right:11px;height:4px;border-radius:2px;background:var(--teal);transition:transform .2s ease,opacity .2s ease,top .2s ease}
+.menu-toggle span:nth-child(1){top:16px}
+.menu-toggle span:nth-child(2){top:24px}
+.menu-toggle span:nth-child(3){top:32px}
+.menu-toggle[aria-expanded="true"] span:nth-child(1){top:24px;transform:rotate(45deg)}
+.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.menu-toggle[aria-expanded="true"] span:nth-child(3){top:24px;transform:rotate(-45deg)}
 
 /* hero card */
 .hero{
@@ -164,10 +168,10 @@ footer{margin-top:72px;background:var(--teal-dark);color:#cfe7ea;padding:48px 0 
 /* ---------- inner pages (paid programs, free education) ---------- */
 
 /* title banner at the top of an inner page (kept short so the cards show straight away) */
-.page-hero{background:linear-gradient(135deg,var(--teal) 0%,var(--teal-dark) 100%);color:#fff;
+.page-hero{background:var(--mint);color:var(--ink);
   border-radius:var(--radius);padding:28px 32px;text-align:center}
-.page-hero h1{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:700}
-.page-hero p{max-width:900px;margin:10px auto 0;font-size:1.05rem;opacity:.92}
+.page-hero h1{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:700;color:var(--teal-dark)}
+.page-hero p{max-width:900px;margin:10px auto 0;font-size:1.05rem}
 
 /* one program or course per card: picture left, details right */
 .program-list{display:grid;gap:32px;padding:48px 0 96px}
