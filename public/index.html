@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- index.html
+     Placeholder home page. Confirms the site and deploy are working.
+     Depends on: styles.css, config.js, api.js, alpine-3.17.5.min.js -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>School of Home Ownership</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="home-page.js"></script>
+  <script defer src="alpine-3.17.5.min.js"></script>
+</head>
+<body x-data="homePage()" x-init="loadPage()">
+  <h1 x-text="siteName"></h1>
+
+  <p x-show="loading">Loading...</p>
+  <p x-show="errorMessage" class="error-message" x-text="errorMessage"></p>
+
+  <p x-show="!loading && !errorMessage">The site is live. Real content coming soon.</p>
+</body>
+</html>

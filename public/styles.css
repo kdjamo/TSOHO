@@ -1,0 +1,31 @@
+/* styles.css
+   One shared stylesheet for every page. Change colours and spacing here only.
+   Depends on: nothing. */
+
+:root {
+  --color-background: #ffffff;
+  --color-text: #1f2933;
+  --color-brand: #1d4e89;
+  --color-error: #b42318;
+  --space-small: 8px;
+  --space-medium: 16px;
+  --space-large: 32px;
+  --font-main: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: var(--space-large);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-main);
+  line-height: 1.5;
+}
+
+h1 {
+  color: var(--color-brand);
+}
+
+.error-message {
+  color: var(--color-error);
+}

@@ -1,0 +1,9 @@
+{
+  // School of Home Ownership: static site served by a Cloudflare worker.
+  // Everything in ./public is uploaded as-is. There is no build step.
+  "name": "tsoho",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "./public"
+  }
+}
