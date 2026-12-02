@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- index.html
      Home page for the School of Home Ownership (migrated from the StrataProgram repo).
-     Depends on: styles.css, home-page.js, alpine-3.17.5.min.js,
+     Depends on: styles.css, site-menu.js, alpine-3.17.5.min.js,
      images in /images: tsoho-logo.png, hero-christina.jpg, christina-laptop.jpg -->
 <html lang="en-AU">
 <head>
@@ -13,10 +13,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;600;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script src="home-page.js"></script>
+<script src="site-menu.js"></script>
 <script defer src="alpine-3.17.5.min.js"></script>
 </head>
-<body x-data="homePage()">
+<body x-data="siteMenu()">
 
 <div class="topbar">
   Free intro call: <a href="https://calendly.com/schoolofhomeownership/intro">book your spot &rarr;</a>
@@ -24,10 +24,10 @@
 
 <header>
   <div class="wrap nav">
-    <a class="logo" href="https://www.schoolofhomeownership.com.au"><img alt="The School of Home Ownership" src="/images/tsoho-logo.png"></a>
+    <a class="logo" href="/"><img alt="The School of Home Ownership" src="/images/tsoho-logo.png"></a>
     <ul id="menu" :class="{ open: isMenuOpen }">
-      <li><a href="https://www.schoolofhomeownership.com.au/paid-programs">Paid Programs</a></li>
-      <li><a href="https://www.schoolofhomeownership.com.au/free-education">Free Education</a></li>
+      <li><a href="/paid-programs">Paid Programs</a></li>
+      <li><a href="/free-education">Free Education</a></li>
       <li><a href="https://www.schoolofhomeownership.com.au/advocate">Advocate</a></li>
       <li><a href="https://www.schoolofhomeownership.com.au/about">About Christina</a></li>
       <li><a href="https://www.schoolofhomeownership.com.au/contact">Contact</a></li>
@@ -66,14 +66,14 @@
       <h3>Private Coaching</h3>
       <p>Get personalised guidance to understand your options, develop a property strategy and make more informed decisions.</p>
       <p>Whether you're preparing to buy your first home or growing your portfolio, Christina can help you plan your next move.</p>
-      <a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/paid-programs">Learn More</a>
+      <a class="btn btn-dark" href="/paid-programs">Learn More</a>
     </article>
     <article class="card">
       <div class="ico">&#127891;</div>
       <h3>Online Courses &amp; Financial Education</h3>
       <p>Develop your financial street-smarts and property knowledge at your own pace.</p>
       <p>Explore practical online courses, free resources and programs on homeownership, property investing, money management and finance.</p>
-      <a class="btn btn-dark" href="https://www.schoolofhomeownership.com.au/free-education">See Masterclass</a>
+      <a class="btn btn-dark" href="/free-education">See Masterclass</a>
     </article>
     <article class="card">
       <div class="ico">&#127968;</div>
