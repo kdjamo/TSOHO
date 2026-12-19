@@ -17,7 +17,9 @@
 
   function start(src) {
     var f = document.createElement('iframe');
-    f.src = 'https://iframe.videodelivery.net/' + src + '?preload=metadata&primaryColor=%236ee0d6';
+    var poster = box.getAttribute('data-poster');
+    f.src = 'https://iframe.videodelivery.net/' + src + '?preload=metadata&primaryColor=%236ee0d6' +
+      (poster ? '&poster=' + encodeURIComponent(new URL(poster, location.href).href) : '');
     f.allow = 'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.allowFullscreen = true;
     f.title = 'Video';
