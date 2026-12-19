@@ -18,5 +18,7 @@
   ],
   // Lets the worker make signed video tokens itself, with no signing key or secrets.
   "stream": { "binding": "STREAM" },
+  // Weekly tidy-up of old stats (see RETENTION_DAYS in src/worker.js). Mondays 3am Sydney.
+  "triggers": { "crons": ["0 16 * * 0"] },
   "observability": { "enabled": true }
 }
