@@ -14,12 +14,22 @@
 
   // Returning visitor (same browser): count visits, days since first
   var returning = { n: 1, days: 0 };
+  // One random code per browser (no name, no IP address) so the report can tell a returning person from a new one.
+  function newPid() {
+    try { var a = new Uint8Array(8); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+    catch (e) { return rid().slice(0, 14); }
+  }
+  try {
+    var pid = localStorage.getItem('tsoho_pid');
+    if (!pid) { pid = newPid(); localStorage.setItem('tsoho_pid', pid); }
+    returning.pid = pid;
+  } catch (e) {}
   try {
     var first = parseInt(localStorage.getItem('tsoho_first') || '0', 10);
     var n = parseInt(localStorage.getItem('tsoho_n') || '0', 10);
     if (!sessionStorage.getItem('tsoho_counted')) { n++; localStorage.setItem('tsoho_n', String(n)); sessionStorage.setItem('tsoho_counted', '1'); }
     if (!first) { first = Date.now(); localStorage.setItem('tsoho_first', String(first)); }
-    returning = { n: n, days: Math.floor((Date.now() - first) / 86400000) };
+    returning = { n: n, days: Math.floor((Date.now() - first) / 86400000), pid: returning.pid };
   } catch (e) {}
 
   // Ad details from the link
@@ -141,7 +151,7 @@
   var active = 0;
   setInterval(function () { if (document.visibilityState === 'visible') active++; }, 1000);
   function leave() {
-    send('leave', { active: active, vwatched: Math.round(vs.watched), vmax: vs.max, vstate: vs.state });
+    send('leave', { active: active, vwatched: Math.round(vs.watched), vmax: vs.max, vstate: vs.state, vpos: Math.round(vs.pos || 0), vdur: Math.round(vs.dur || 0) });
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leave(); });
   window.addEventListener('pagehide', leave);

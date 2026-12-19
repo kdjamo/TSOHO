@@ -42,7 +42,8 @@
           if (vs.state !== 'after') vs.state = 'during';
         });
         player.addEventListener('pause', function () {
-          track('video', { event: 'pause', pct: vs.max });
+          var pt = player.currentTime, pd = player.duration;
+          track('video', { event: 'pause', pct: pd ? Math.round((pt / pd) * 100) : 0, sec: Math.round(pt || 0) });
         });
         player.addEventListener('seeked', function () {
           lastT = null; // do not count skipped time as watched
@@ -54,7 +55,7 @@
           var d = player.duration, t = player.currentTime;
           if (!d || !isFinite(d)) return;
           if (lastT !== null) { var dt = t - lastT; if (dt > 0 && dt < 2) vs.watched += dt; }
-          lastT = t;
+          lastT = t; vs.pos = t; vs.dur = d;
           var pct = Math.round((t / d) * 100);
           if (pct > vs.max) vs.max = pct;
           [25, 50, 75].forEach(function (m) {
