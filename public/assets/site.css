@@ -23,7 +23,7 @@ img{max-width:100%;display:block}
   background:linear-gradient(115deg,var(--teal) 0%,var(--teal2) 55%,var(--teal3) 100%);
   padding:50px 40px 40px;text-align:center;color:#fff}
 .hero h1{color:#fff;font-size:2.6rem;font-weight:700;line-height:1.2;margin-bottom:14px}
-.hero h1 span{color:var(--aqua);text-decoration:underline wavy var(--yellow);text-decoration-thickness:2px;text-underline-offset:8px}
+.hero h1 span{color:var(--aqua)}
 .hero h1 span.w2{color:#fff}
 .hero h2{color:#fff;font-size:1.4rem;font-weight:600;line-height:1.4}
 .watch{color:var(--yellow);font-weight:700;margin:18px 0 12px}
