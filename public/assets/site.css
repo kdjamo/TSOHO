@@ -1,0 +1,75 @@
+/* TSOHO landing pages - shared styles (teal theme) */
+:root{
+  --teal:#00505c; --teal2:#00606b; --teal3:#2b9aa0;
+  --aqua:#6ee0d6; --yellow:#f7e463;
+  --bg:#f4f8f8; --ink:#0b2b31; --body:#3d5459; --muted:#5d7378;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--body);font-family:Roboto,system-ui,-apple-system,Segoe UI,sans-serif;font-size:18px;line-height:1.6}
+h1,h2,h3{font-family:Poppins,Roboto,system-ui,sans-serif;margin:0}
+img{max-width:100%;display:block}
+
+.wrap{max-width:1272px;margin:0 auto;padding:0 16px}
+
+/* Buttons */
+.btn{display:inline-block;background:var(--aqua);color:var(--teal);font-weight:700;font-size:1.1rem;
+  padding:16px 34px;border-radius:10px;text-decoration:none;text-align:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+
+/* Hero card */
+.hero{margin:24px auto 0;max-width:1272px;border-radius:28px;overflow:hidden;
+  background:linear-gradient(115deg,var(--teal) 0%,var(--teal2) 55%,var(--teal3) 100%);
+  padding:50px 40px 40px;text-align:center;color:#fff}
+.hero h1{color:#fff;font-size:2.6rem;font-weight:700;line-height:1.2;margin-bottom:14px}
+.hero h1 span{color:var(--aqua);text-decoration:underline wavy var(--yellow);text-decoration-thickness:2px;text-underline-offset:8px}
+.hero h2{color:#fff;font-size:1.4rem;font-weight:600;line-height:1.4}
+.watch{color:var(--yellow);font-weight:700;margin:18px 0 12px}
+.video{max-width:900px;margin:0 auto 26px;border-radius:16px;overflow:hidden;background:#0b2b31;aspect-ratio:16/9;position:relative}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfeeee;padding:20px;font-size:1rem}
+.hero .sub{margin:12px 0 0;color:#fff}
+
+/* Session card */
+.session{max-width:1100px;margin:30px auto;background:#fff;border-radius:24px;box-shadow:0 10px 30px rgba(0,80,92,.12);
+  padding:40px 32px;display:flex;gap:32px;align-items:center}
+.session .text{flex:7}
+.session .photo{flex:5}
+.session h3{color:var(--teal);font-size:1.7rem;line-height:1.25;margin-bottom:12px}
+.session p{line-height:1.8;margin:0}
+.session img{width:100%;border-radius:20px;object-fit:cover}
+
+/* Stats */
+.stats{max-width:1100px;margin:0 auto 30px;background:#fff;border-radius:24px;box-shadow:0 14px 40px rgba(0,80,92,.15);
+  padding:24px;display:flex;flex-wrap:wrap;justify-content:space-around;text-align:center}
+.stats div{flex:1 1 200px;padding:8px 16px}
+.stats .n{font-family:Poppins,Roboto,sans-serif;font-size:2.7rem;font-weight:700;color:var(--teal);line-height:1.1}
+.stats .l{font-weight:700;color:var(--ink)}
+.stats .s{font-size:.95rem;color:var(--muted)}
+
+/* Closing band */
+.closing{max-width:1272px;margin:10px auto 40px;border-radius:28px;background:var(--teal);padding:60px 40px;text-align:center;color:#fff}
+.closing h2{font-size:2.2rem;font-weight:700;margin-bottom:10px}
+.closing h2 em{color:var(--aqua)}
+.closing p{color:#cfeeee;margin:0 0 22px}
+
+.foot{text-align:center;color:var(--muted);font-size:.85rem;padding:0 16px 30px}
+
+/* Sticky phone button */
+.sticky-cta{display:none}
+
+@media (max-width:1320px){.hero,.closing{margin-left:16px;margin-right:16px}.session,.stats{margin-left:16px;margin-right:16px}}
+@media (max-width:767px){
+  body{font-size:16px;padding-bottom:84px}
+  .hero{margin-top:8px;padding:22px 16px 24px}
+  .hero h1{font-size:1.7rem;margin-bottom:8px}
+  .hero h2{font-size:1rem}
+  .watch{margin:10px 0}
+  .session{flex-direction:column;padding:24px 16px}
+  .session h3{font-size:1.4rem}
+  .closing{padding:40px 16px}
+  .closing h2{font-size:1.6rem}
+  .sticky-cta{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:var(--aqua);color:var(--teal);
+    font-weight:700;text-align:center;padding:15px 10px;border-radius:12px;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+}

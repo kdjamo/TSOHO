@@ -1,9 +1,20 @@
 {
-  // School of Home Ownership: static site served by a Cloudflare worker.
-  // Everything in ./public is uploaded as-is. There is no build step.
-  "name": "tsoho",
+  // School of Home Ownership: static site plus a small worker for tracking, reports and signed video.
+  "name": "tsoho-site",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-02",
   "assets": {
-    "directory": "./public"
-  }
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Only these paths run the worker code. Everything else is served straight from ./public as before.
+    "run_worker_first": ["/api/*", "/report/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tsoho",
+      "database_id": "87ae464e-587d-49ff-8203-c313268489af"
+    }
+  ],
+  "observability": { "enabled": true }
 }
