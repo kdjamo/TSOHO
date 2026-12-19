@@ -16,5 +16,7 @@
       "database_id": "87ae464e-587d-49ff-8203-c313268489af"
     }
   ],
+  // Lets the worker make signed video tokens itself, with no signing key or secrets.
+  "stream": { "binding": "STREAM" },
   "observability": { "enabled": true }
 }
