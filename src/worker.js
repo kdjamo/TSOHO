@@ -233,7 +233,14 @@ function describe(e) {
 
 async function report(request, env, url) {
   const parts = url.pathname.split('/').filter(Boolean); // report, KEY, [file]
-  const key = env.REPORT_KEY || '';
+  // The key comes from a worker secret if there is one, otherwise from the private settings table in the database.
+  let key = env.REPORT_KEY || '';
+  if (!key) {
+    try {
+      const kr = await env.DB.prepare("SELECT v FROM settings WHERE k = 'report_key'").bind().all();
+      key = String(((kr.results || [])[0] || {}).v || '').trim();
+    } catch (e) {}
+  }
   if (key.length < 16 || !safeEq(parts[1] || '', key)) return new Response('Not found', { status: 404 });
 
   const page = (url.searchParams.get('page') || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
