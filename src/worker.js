@@ -5,7 +5,13 @@ const TYPES = new Set(['pageview', 'perf', 'click', 'seen', 'scroll', 'video', '
 const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|facebookcatalog|meta-external|preview|headless|lighthouse|pingdom|uptime|python-requests|curl\/|wget|httpclient/i;
 const TZ = 'Australia/Sydney';
 
+// Stats older than this many days are cleared out automatically once a week.
+const RETENTION_DAYS = 180;
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(env.DB.prepare('DELETE FROM events WHERE ts < ?').bind(Date.now() - RETENTION_DAYS * 86400000).run());
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;
@@ -21,6 +27,20 @@ export default {
 };
 
 /* ---------- 1. Receive tracking events ---------- */
+// Pages whose recording has been switched off (settings rows named off:<page>). Cached for 30 seconds.
+let pausedCache = { t: 0, set: new Set() };
+async function pausedPages(env) {
+  const now = Date.now();
+  if (now - pausedCache.t < 30000) return pausedCache.set;
+  let set = new Set();
+  try {
+    const r = await env.DB.prepare("SELECT k FROM settings WHERE k LIKE 'off:%'").bind().all();
+    set = new Set((r.results || []).map(function (x) { return String(x.k).slice(4); }));
+  } catch (e) {}
+  pausedCache = { t: now, set: set };
+  return set;
+}
+
 async function collect(request, env) {
   const origin = request.headers.get('origin');
   if (origin) {
@@ -35,6 +55,7 @@ async function collect(request, env) {
   if (!b || typeof b !== 'object' || !TYPES.has(b.type)) return new Response(null, { status: 400 });
   if (!/^[a-z0-9]{6,40}$/.test(String(b.v || ''))) return new Response(null, { status: 400 });
   if (!/^[a-z0-9-]{1,40}$/.test(String(b.page || ''))) return new Response(null, { status: 400 });
+  if ((await pausedPages(env)).has(String(b.page))) return new Response(null, { status: 204 });
 
   let data = '{}';
   if (b.data && typeof b.data === 'object' && !Array.isArray(b.data)) {
@@ -63,18 +84,27 @@ function b64url(buf) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// Videos this worker may give out play tokens for. Add a video ID here for each new video.
+const VIDEOS = ['3de4a9355c12ed0845d590ec82d4d539'];
+
 async function videoToken(request, env, id) {
-  if (!/^[a-f0-9]{32}$/.test(id) || !env.STREAM_KEY_ID || !env.STREAM_JWK) return new Response('Not found', { status: 404 });
-  if (env.ALLOWED_VIDEOS) {
-    const ok = env.ALLOWED_VIDEOS.split(',').map(function (s) { return s.trim(); }).indexOf(id) !== -1;
-    if (!ok) return new Response('Not found', { status: 404 });
-  }
+  if (!/^[a-f0-9]{32}$/.test(id)) return new Response('Not found', { status: 404 });
+  const allowed = env.ALLOWED_VIDEOS ? env.ALLOWED_VIDEOS.split(',').map(function (s) { return s.trim(); }) : VIDEOS;
+  if (allowed.indexOf(id) === -1) return new Response('Not found', { status: 404 });
   const ref = request.headers.get('referer');
   if (ref) {
     let same = false;
     try { same = new URL(ref).host === new URL(request.url).host; } catch (e) {}
     if (!same) return new Response('Not found', { status: 404 });
   }
+  const out = { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } };
+  // Simplest route: the Stream binding makes the token for us, no signing key to look after.
+  if (env.STREAM) {
+    const token = await env.STREAM.video(id).generateToken();
+    return new Response(JSON.stringify({ token: token }), out);
+  }
+  // Fallback: sign it ourselves with a Stream signing key, if one has been added as secrets.
+  if (!env.STREAM_KEY_ID || !env.STREAM_JWK) return new Response('Not found', { status: 404 });
   const jwk = JSON.parse(atob(env.STREAM_JWK));
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const now = Math.floor(Date.now() / 1000);
@@ -82,9 +112,7 @@ async function videoToken(request, env, id) {
   const head = b64url(enc.encode(JSON.stringify({ alg: 'RS256', kid: env.STREAM_KEY_ID })));
   const body = b64url(enc.encode(JSON.stringify({ sub: id, kid: env.STREAM_KEY_ID, nbf: now - 60, exp: now + 3 * 3600 })));
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(head + '.' + body));
-  return new Response(JSON.stringify({ token: head + '.' + body + '.' + b64url(sig) }), {
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
-  });
+  return new Response(JSON.stringify({ token: head + '.' + body + '.' + b64url(sig) }), out);
 }
 
 /* ---------- 3. Private report ---------- */
@@ -124,6 +152,7 @@ SELECT visit_id, page,
   MAX(CASE WHEN type='pageview' THEN json_extract(data,'$.w') END) AS w,
   MAX(CASE WHEN type='pageview' THEN json_extract(data,'$.platform') END) AS platform,
   MAX(CASE WHEN type='pageview' THEN json_extract(data,'$.returning.n') END) AS visit_n,
+  MAX(CASE WHEN type='pageview' THEN json_extract(data,'$.returning.pid') END) AS pid,
   MAX(CASE WHEN type='perf' THEN json_extract(data,'$.load') END) AS load_ms,
   SUM(type='click') AS clicks,
   SUM(type='rage') AS rages,
@@ -144,6 +173,7 @@ LIMIT 2000`;
 
 function enrich(v) {
   v.vmax = Math.max(v.vmax || 0, v.vprog || 0);
+  v.person = v.pid ? String(v.pid) : 'v:' + v.visit_id;
   v.isPlayed = !!v.played || v.vmax > 0;
   v.isClick = (v.clicks || 0) > 0;
   const stay = v.active != null ? v.active : v.last_t;
@@ -219,14 +249,15 @@ function describe(e) {
       const ev = d.event;
       if (ev === 'ready') return [t, 'Video ready after ' + (Math.round((d.ms || 0) / 100) / 10) + ' seconds'];
       if (ev === 'play') return [t, 'Pressed play'];
-      if (ev === 'pause') return [t, 'Paused at ' + (d.pct || 0) + '%'];
+      if (ev === 'pause') return [t, 'Paused at ' + (d.pct || 0) + '%' + (d.sec != null ? ' (' + dur(d.sec) + ' on timeline)' : '')];
       if (ev === 'seek') return [t, 'Skipped forward or back in the video'];
       if (ev === 'buffering') return [t, 'Video stalled while loading'];
       if (ev === 'error') return [t, 'Video error'];
       if (ev === 'progress') return [t, 'Reached ' + d.pct + '% of the video'];
       return [t, 'Video: ' + (ev || '')];
     }
-    case 'leave': return [t, 'Left the page (' + dur(d.active) + ' looking at it, watched ' + dur(d.vwatched) + ' of video)'];
+    case 'leave': return [t, 'Left the page (' + dur(d.active) + ' looking at it, ' + dur(d.vwatched) + ' of video played' +
+      (d.vpos ? ', stopped at ' + dur(d.vpos) + ' on timeline' : '') + ')'];
     default: return [t, e.type];
   }
 }
@@ -243,6 +274,26 @@ async function report(request, env, url) {
   }
   if (key.length < 16 || !safeEq(parts[1] || '', key)) return new Response('Not found', { status: 404 });
 
+  // Switches on the Manage pages section: pause, resume or reset one page. Only from this site.
+  if (request.method === 'POST') {
+    const o = request.headers.get('origin');
+    let same = false;
+    try { same = !o || new URL(o).host === url.host; } catch (e) {}
+    if (!same || parts[2] !== 'action') return new Response('Not found', { status: 404 });
+    const f = await request.formData();
+    const pg = String(f.get('page') || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
+    const op = String(f.get('op') || '');
+    const dd = Math.min(Math.max(parseInt(f.get('days'), 10) || 7, 1), 90);
+    const back = String(f.get('back') || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
+    if (pg) {
+      if (op === 'pause') await env.DB.prepare('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').bind('off:' + pg, '1').run();
+      else if (op === 'resume') await env.DB.prepare('DELETE FROM settings WHERE k = ?').bind('off:' + pg).run();
+      else if (op === 'reset') await env.DB.prepare('DELETE FROM events WHERE page = ?').bind(pg).run();
+    }
+    pausedCache = { t: 0, set: new Set() };
+    return new Response(null, { status: 303, headers: { location: '/report/' + key + '?days=' + dd + (back ? '&page=' + back : ''), 'cache-control': 'no-store' } });
+  }
+
   const page = (url.searchParams.get('page') || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
   const days = Math.min(Math.max(parseInt(url.searchParams.get('days'), 10) || 7, 1), 90);
   const since = Date.now() - days * 86400000;
@@ -257,10 +308,10 @@ async function report(request, env, url) {
     const rows = visits.map(function (v) {
       return [fmtTime(v.ts), v.page, v.variant, v.adLabel, v.campaign, v.adset, v.ad_id, v.source, v.state, v.city, v.device,
         v.load_ms == null ? '' : Math.round(v.load_ms) / 1000, v.stay, v.scroll || 0, v.isPlayed ? 'yes' : 'no', v.vmax, v.vwatched || 0,
-        v.isClick ? 'yes' : 'no', v.engaged ? 'yes' : 'no', v.outcome[0]];
+        v.isClick ? 'yes' : 'no', v.engaged ? 'yes' : 'no', v.outcome[0], v.visit_n || 1, v.pid || ''];
     });
     return new Response(toCsv(['Time (Sydney)', 'Page', 'Version', 'Ad', 'Campaign', 'Ad set', 'Ad ID', 'Source', 'State', 'City', 'Device',
-      'Load seconds', 'Seconds on page', 'Scroll %', 'Played video', 'Furthest video %', 'Seconds watched', 'Clicked Book', 'Engaged', 'Outcome'], rows),
+      'Load seconds', 'Seconds on page', 'Scroll %', 'Played video', 'Furthest video %', 'Seconds watched', 'Clicked Book', 'Engaged', 'Outcome', 'Visit number (this browser)', 'Anonymous person code'], rows),
       { headers: Object.assign({ 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="visits.csv"' }, headers) });
   }
   if (file === 'scorecard.csv') {
@@ -290,6 +341,10 @@ async function report(request, env, url) {
   const nClick = n(function (v) { return v.isClick; });
   const nQuick = n(function (v) { return v.quick; });
   const overall = { clicked: pc(nClick, tot), quick: pc(nQuick, tot) };
+  const perPerson = {};
+  visits.forEach(function (v) { perPerson[v.person] = (perPerson[v.person] || 0) + 1; });
+  const nPeople = Object.keys(perPerson).length;
+  const nBack = Object.keys(perPerson).filter(function (k) { return perPerson[k] > 1; }).length;
   const pageName = page === 'refinance' ? 'Refinance page' : (page || 'All pages');
 
   // Keep / watch / cut guide for one ad, placement, state or device (plain rules, no AI).
@@ -321,6 +376,7 @@ async function report(request, env, url) {
       const best = sorted[0], worst = sorted[sorted.length - 1];
       if (best.clicked > worst.clicked) tips.push(['i', 'Best placement so far: ' + best.key + ' (' + best.clicked + '% clicked Book). Weakest: ' + worst.key + ' (' + worst.clicked + '%).']);
     }
+    if (nBack) tips.push(['i', nBack + (nBack === 1 ? ' person' : ' people') + ' came back for more than one visit (' + tot + ' visits from ' + nPeople + ' people).']);
     const inapp = pc(n(function (v) { return v.inapp; }), tot);
     if (tot >= 10 && inapp >= 50) tips.push(['i', inapp + '% opened the page inside the Facebook or Instagram app, so the page needs to work well there.']);
   }
@@ -373,7 +429,7 @@ async function report(request, env, url) {
     }).join('');
     return '<details class="v o' + v.outcome[1] + '"><summary><div class="r1"><b>' + esc(v.source) + '</b><span>' + esc(fmtTime(v.ts)) + '</span></div>' +
       '<div class="r2">' + esc(v.adLabel) + ' &middot; ' + esc(v.city ? v.city + ', ' + v.state : v.state) + ' &middot; ' + esc(v.device) + '</div>' +
-      '<span class="pill p' + v.outcome[1] + '">' + esc(v.outcome[0]) + '</span>' + bar(v) +
+      '<span class="pill p' + v.outcome[1] + '">' + esc(v.outcome[0]) + '</span>' + ((v.visit_n || 1) > 1 || perPerson[v.person] > 1 ? ' <span class="pill pn">Returning &middot; ' + (v.visit_n > 1 ? 'visit ' + v.visit_n : 'came back') + '</span>' : '') + bar(v) +
       '<div class="r3">Video watched: ' + v.vmax + '%</div></summary><div class="tl">' + tl + '</div></details>';
   }).join('');
 
@@ -396,6 +452,30 @@ async function report(request, env, url) {
   const pill = function (label, href, on) { return '<a class="' + (on ? 'on' : '') + '" href="' + href + '">' + label + '</a>'; };
   const pagePills = pageList.map(function (p) { return pill(esc(pageLabel(p)), base + '?days=' + days + '&page=' + p, p === page); }).join('') + pill('All pages', base + '?days=' + days, !page);
   const periodPills = pill('Today', base + '?days=1' + pq, days === 1) + pill('7 days', base + '?days=7' + pq, days === 7) + pill('30 days', base + '?days=30' + pq, days === 30);
+
+  // Manage pages: every page that has data, whether it is recording, and the switches.
+  let allPages = [];
+  let offSet = new Set();
+  try {
+    const ar = await env.DB.prepare('SELECT page, COUNT(*) AS c, MAX(ts) AS last FROM events GROUP BY page ORDER BY last DESC LIMIT 30').bind().all();
+    allPages = ar.results || [];
+    const orr = await env.DB.prepare("SELECT k FROM settings WHERE k LIKE 'off:%'").bind().all();
+    offSet = new Set((orr.results || []).map(function (r) { return String(r.k).slice(4); }));
+  } catch (e) {}
+  offSet.forEach(function (p) { if (!allPages.some(function (r) { return r.page === p; })) allPages.push({ page: p, c: 0, last: null }); });
+  const pageForm = function (p, op, label, cls, confirmText) {
+    return '<form method="post" action="' + base + '/action" class="mf"' + (confirmText ? ' onsubmit="return confirm(\'' + confirmText + '\')"' : '') + '>' +
+      '<input type="hidden" name="page" value="' + esc(p) + '"><input type="hidden" name="op" value="' + op + '"><input type="hidden" name="days" value="' + days + '"><input type="hidden" name="back" value="' + esc(page) + '">' +
+      '<button class="' + cls + '">' + label + '</button></form>';
+  };
+  const manageBody = allPages.length ? '<p class="sub">Pause stops new visits from being recorded. The page keeps working for visitors. Reset deletes all the stats for that page.</p>' + allPages.map(function (r) {
+    const off = offSet.has(r.page);
+    return '<div class="mp"><div class="mi"><b>' + esc(pageLabel(r.page)) + '</b><span>' + r.c + ' events recorded' + (r.last ? ' &middot; last ' + esc(fmtTime(r.last)) : '') + '</span></div>' +
+      '<span class="vd ' + (off ? 'vw' : 'vk') + '">' + (off ? 'Paused' : 'Recording') + '</span>' +
+      '<div class="mb2">' + (off ? pageForm(r.page, 'resume', 'Resume recording', 'bg') : pageForm(r.page, 'pause', 'Pause recording', 'bg')) +
+      pageForm(r.page, 'reset', 'Reset stats', 'br2', 'Delete ALL stats for this page? This cannot be undone.') + '</div></div>';
+  }).join('') + '<p class="sub" style="margin-top:12px">Stats older than ' + RETENTION_DAYS + ' days are cleared out automatically each week.</p>' : '<p class="sub">No pages have recorded anything yet.</p>';
+  const pausedNote = page && offSet.has(page) ? '<div class="pn2"><b>Recording is paused for this page.</b> New visits are not being counted. Open "Manage pages" below to resume.</div>' : '';
 
   const chip = function (num, label) { return '<div class="chip"><b>' + num + '</b><span>' + esc(label) + '</span></div>'; };
 
@@ -448,13 +528,16 @@ async function report(request, env, url) {
     '.bar{height:4px;background:#eef2f2;border-radius:2px;margin-top:10px}.bar div{height:4px;background:#2b9aa0;border-radius:2px}' +
     '.tl{border-top:1px solid #edf3f3;padding:8px 12px 12px}.st{display:flex;gap:10px;font-size:13px;padding:3px 0}.st span:first-child{min-width:54px;color:#7b8f93}' +
     '.more{margin:26px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#5d7378}' +
+    '.mp{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #eef3f3}.mp:first-of-type{border-top:0}.mi{flex:1 1 200px}.mi b{display:block}.mi span{font-size:12px;color:#5d7378}.mb2{display:flex;gap:8px;flex-wrap:wrap}.mf{margin:0}' +
+    '.mf button{font:inherit;font-size:13px;padding:7px 12px;border-radius:10px;cursor:pointer;border:1px solid #cfe0e0;background:#fff;color:#00505c}.mf button.br2{color:#8a2323;border-color:#f0c9c9}' +
+    '.pn2{background:#fdf3d6;color:#7a5a05;border-radius:14px;padding:12px 16px;margin-bottom:10px}' +
     '.note{font-size:12px;color:#5d7378;margin:24px 0 30px}.empty{background:#fff;border-radius:14px;padding:22px;text-align:center;color:#5d7378}' +
     '</style></head><body>' +
     '<div class="top"><div class="w"><h1>Visit report</h1><div class="showing"><span class="sl">Page:</span><b>' + esc(pageLabel(page)) + '</b><span class="sd">&middot;</span><b>' + esc(periodLabel) + '</b></div><div class="meta">Times in Sydney &middot; bots left out</div>' +
     '<div class="prow"><span class="pl">Page</span>' + pagePills + '</div><div class="prow"><span class="pl">Period</span>' + periodPills + '</div></div></div>' +
-    '<div class="w main">' +
+    '<div class="w main">' + pausedNote +
     (tot ?
-      '<div class="chips">' + chip(tot, tot === 1 ? 'Visit' : 'Visits') + chip(pc(nEng, tot) + '%', 'Stayed') + chip(pc(nPlay, tot) + '%', 'Played video') + chip(nClick, 'Clicked Book') + '</div>' +
+      '<div class="chips">' + chip(tot, (tot === 1 ? 'Visit' : 'Visits') + (nPeople !== tot ? ' (' + nPeople + (nPeople === 1 ? ' person)' : ' people)') : '')) + chip(pc(nEng, tot) + '%', 'Stayed') + chip(pc(nPlay, tot) + '%', 'Played video') + chip(nClick, 'Clicked Book') + '</div>' +
       '<div class="vh"><h2>Individual visits</h2><span>Newest ' + shown.length + '</span></div><p class="sub">Tap a visit to see what that person did, step by step.</p>' + list +
       '<div class="more">More detail (tap to open)</div>' +
       acc('What this tells you', insights ? tips.length + (tips.length === 1 ? ' note' : ' notes') : '', insights || '<div class="it ti"><i></i><span>Not enough activity yet to say anything useful.</span></div>') +
@@ -470,6 +553,7 @@ async function report(request, env, url) {
         table('By state', group(visits, function (v) { return v.state; }), 'State') +
         table('By device', group(visits, function (v) { return v.device; }), 'Device'))
       : '<div class="empty" style="margin-top:20px">No visits yet for this period. Try a longer period above.</div>') +
+    acc('Manage pages', 'Pause, resume or reset a page', manageBody) +
     acc('What the words mean', 'Glossary', '<dl>' +
     '<dt>Visit</dt><dd>One person opening the page in one browser tab. Nothing that identifies them is kept.</dd>' +
     '<dt>Stayed</dt><dd>They played the video, scrolled halfway down, or stayed 10 seconds or more.</dd>' +
