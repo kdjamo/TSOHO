@@ -384,10 +384,11 @@ async function report(request, env, url) {
     '*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#eff5f5;color:#0b2b31;line-height:1.5}' +
     '.top{background:linear-gradient(135deg,#00505c,#1f8a90);color:#fff;padding:22px 16px 56px}' +
     '.w{max-width:980px;margin:0 auto;padding:0 16px}.top .w{padding:0}' +
-    'h1{font-size:26px;margin:0 0 2px;letter-spacing:-.3px}.meta{font-size:13px;opacity:.85}' +
+    'h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}.meta{font-size:13px;opacity:.85}' +
     '.pills{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}' +
     '.pills a{padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-size:14px;border:1px solid rgba(255,255,255,.28)}' +
-    '.pills a.on{background:#fff;color:#00505c;font-weight:600}' +
+    '.pills a.on{background:#fff;color:#00505c;font-weight:700;box-shadow:0 0 0 3px rgba(255,255,255,.35)}.pills a.on:before{content:"\\2713  "}' +
+    '.showing{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;color:#00505c;border-radius:12px;padding:10px 16px;margin:8px 0 6px;font-size:20px;box-shadow:0 2px 8px rgba(0,40,50,.25)}.showing .sl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#5d7378}.showing .sd{color:#9bb}' +
     '.main{margin-top:-36px}' +
     '.panel{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,60,70,.08);margin-bottom:16px}' +
     '.panel h2{margin:0 0 10px}' +
@@ -424,7 +425,7 @@ async function report(request, env, url) {
     '.tl{border-top:1px solid #edf3f3;padding:8px 12px 12px}.st{display:flex;gap:10px;font-size:13px;padding:3px 0}.st span:first-child{min-width:54px;color:#7b8f93}' +
     '.note{font-size:12px;color:#5d7378;margin:24px 0 30px}.empty{background:#fff;border-radius:14px;padding:22px;text-align:center;color:#5d7378}' +
     '</style></head><body>' +
-    '<div class="top"><div class="w"><h1>Visit report</h1><div class="meta">' + esc(pageName) + ' &middot; last ' + days + (days === 1 ? ' day' : ' days') + ' &middot; times in Sydney &middot; bots left out</div>' +
+    '<div class="top"><div class="w"><h1>Visit report</h1><div class="showing"><span class="sl">Showing</span><b>' + esc(pageName) + '</b><span class="sd">&middot;</span><b>' + (days === 1 ? 'Today' : 'Last ' + days + ' days') + '</b></div><div class="meta">Times in Sydney &middot; bots left out</div>' +
     '<div class="pills">' + pill('Today', base + '?days=1' + pq, days === 1) + pill('7 days', base + '?days=7' + pq, days === 7) + pill('30 days', base + '?days=30' + pq, days === 30) +
     (page ? pill('All pages', base + '?days=' + days, false) : pill('Refinance page', base + '?days=' + days + '&page=refinance', false)) + '</div></div></div>' +
     '<div class="w main">' +
