@@ -100,6 +100,13 @@
     var el = e.target.closest ? e.target.closest('[data-track]') : null;
     if (el) {
       send('click', { button: el.getAttribute('data-track'), video: vs.state, pct: vs.max });
+      // Booking buttons only: tell Meta once per visit that this person wants a session (a Lead).
+      try {
+        if (el.hasAttribute('data-calendly') && window.fbq && !sessionStorage.getItem('tsoho_lead')) {
+          sessionStorage.setItem('tsoho_lead', '1');
+          window.fbq('track', 'Lead');
+        }
+      } catch (err) {}
       noteFirst('click');
     }
   });
