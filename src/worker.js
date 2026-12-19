@@ -342,17 +342,17 @@ async function report(request, env, url) {
   const mrow = function (label, val, cls) {
     return '<div class="m"><span>' + label + '</span><div class="mb"><div class="' + (cls || '') + '" style="width:' + Math.min(val, 100) + '%"></div></div><b>' + val + '%</b></div>';
   };
-  const cards = function (title, sub, rows) {
-    return '<h2>' + title + '</h2><p class="sub">' + sub + '</p><div class="grid">' + rows.slice(0, 12).map(function (r) {
+  const cards = function (sub, rows) {
+    return '<p class="sub">' + sub + '</p><div class="grid">' + rows.slice(0, 12).map(function (r) {
       const vd = verdict(r);
       return '<div class="gc"><div class="gh"><div class="gt">' + esc(r.key) + '</div><span class="vd ' + vd[1] + '">' + vd[0] + '</span></div>' +
         '<div class="gs">' + r.visits + (r.visits === 1 ? ' visit' : ' visits') + ' &middot; ' + vd[2] + '</div>' +
         mrow('Stayed', r.engaged) + mrow('Played video', r.played) + mrow('Clicked Book', r.clicked) + mrow('Left fast', r.quick, 'red') + '</div>';
     }).join('') + '</div>';
   };
-  const blist = function (title, sub, rows) {
+  const blist = function (sub, rows) {
     const max = rows.length ? rows[0].visits : 1;
-    return '<h2>' + title + '</h2><p class="sub">' + sub + '</p><div class="bl">' + rows.slice(0, 10).map(function (r) {
+    return '<p class="sub">' + sub + '</p><div class="bl">' + rows.slice(0, 10).map(function (r) {
       return '<div class="br"><div class="bn">' + esc(r.key) + '</div><div class="bt"><div style="width:' + Math.max(4, Math.round((100 * r.visits) / max)) + '%"></div></div><div class="bv">' +
         r.visits + (r.visits === 1 ? ' visit' : ' visits') + ' &middot; ' + r.clicked + '% clicked</div></div>';
     }).join('') + '</div>';
@@ -377,22 +377,42 @@ async function report(request, env, url) {
       '<div class="r3">Video watched: ' + v.vmax + '%</div></summary><div class="tl">' + tl + '</div></details>';
   }).join('');
 
+  // A closed section with a one-line teaser, so the page stays calm.
+  const acc = function (title, teaser, body) {
+    return '<details class="fold"><summary><span class="ft1">' + esc(title) + '</span><span class="ft2">' + esc(teaser) + '</span></summary><div class="fb">' + body + '</div></details>';
+  };
+
+  // Pages that have data in this period, so new pages show up here by themselves.
+  let pageList = [];
+  try {
+    const pr = await env.DB.prepare("SELECT page, COUNT(*) AS c FROM events WHERE ts >= ? AND bot = 0 AND type = 'pageview' GROUP BY page ORDER BY c DESC LIMIT 12").bind(since).all();
+    pageList = (pr.results || []).map(function (r) { return r.page; });
+  } catch (e) {}
+  if (page && pageList.indexOf(page) < 0) pageList.push(page);
+  const pageLabel = function (p) { return p ? (p === 'refinance' ? 'Refinance page' : String(p).replace(/-/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }) + ' page') : 'All pages'; };
+  const periodLabel = days === 1 ? 'Today' : 'Last ' + days + ' days';
+
   const pq = page ? '&page=' + page : '';
   const pill = function (label, href, on) { return '<a class="' + (on ? 'on' : '') + '" href="' + href + '">' + label + '</a>'; };
+  const pagePills = pageList.map(function (p) { return pill(esc(pageLabel(p)), base + '?days=' + days + '&page=' + p, p === page); }).join('') + pill('All pages', base + '?days=' + days, !page);
+  const periodPills = pill('Today', base + '?days=1' + pq, days === 1) + pill('7 days', base + '?days=7' + pq, days === 7) + pill('30 days', base + '?days=30' + pq, days === 30);
+
+  const chip = function (num, label) { return '<div class="chip"><b>' + num + '</b><span>' + esc(label) + '</span></div>'; };
+
   const html = '<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="robots" content="noindex,nofollow"><title>Visit report</title><style>' +
     '*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#eff5f5;color:#0b2b31;line-height:1.5}' +
     '.top{background:linear-gradient(135deg,#00505c,#1f8a90);color:#fff;padding:22px 16px 56px}' +
     '.w{max-width:980px;margin:0 auto;padding:0 16px}.top .w{padding:0}' +
     'h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}.meta{font-size:13px;opacity:.85}' +
-    '.pills{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}' +
-    '.pills a{padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-size:14px;border:1px solid rgba(255,255,255,.28)}' +
-    '.pills a.on{background:#fff;color:#00505c;font-weight:700;box-shadow:0 0 0 3px rgba(255,255,255,.35)}.pills a.on:before{content:"\\2713  "}' +
     '.showing{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;color:#00505c;border-radius:12px;padding:10px 16px;margin:8px 0 6px;font-size:20px;box-shadow:0 2px 8px rgba(0,40,50,.25)}.showing .sl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#5d7378}.showing .sd{color:#9bb}' +
+    '.prow{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prow .pl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;opacity:.8;min-width:54px}' +
+    '.prow a{padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-size:14px;border:1px solid rgba(255,255,255,.28)}' +
+    '.prow a.on{background:#fff;color:#00505c;font-weight:700;box-shadow:0 0 0 3px rgba(255,255,255,.35)}.prow a.on:before{content:"\\2713  "}' +
     '.main{margin-top:-36px}' +
-    '.panel{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,60,70,.08);margin-bottom:16px}' +
-    '.panel h2{margin:0 0 10px}' +
-    'h2{font-size:18px;margin:30px 0 4px;color:#00505c}h3{font-size:14px;margin:16px 0 6px;color:#00505c}' +
+    '.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}@media(min-width:700px){.chips{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
+    '.chip{background:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 1px 3px rgba(0,60,70,.08)}.chip b{display:block;font-size:24px;line-height:1.2}.chip span{font-size:12px;color:#5d7378}' +
+    'h2{font-size:18px;margin:24px 0 4px;color:#00505c}h3{font-size:14px;margin:16px 0 6px;color:#00505c}' +
     '.sub{font-size:13px;color:#5d7378;margin:0 0 12px}' +
     '.it{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #eef3f3;font-size:15px}.it:first-of-type{border-top:0}' +
     '.it i{flex:0 0 10px;height:10px;border-radius:50%;margin-top:7px;background:#2b9aa0}.tg i{background:#2fa56a}.tw i{background:#e0a21b}' +
@@ -401,57 +421,63 @@ async function report(request, env, url) {
     '.ft{height:14px;background:#e6efef;border-radius:7px;overflow:hidden}.ft div{height:14px;background:linear-gradient(90deg,#2b9aa0,#00505c);border-radius:7px}' +
     '.fv{text-align:right;font-size:15px}.fv span{font-size:12px;color:#5d7378}' +
     '@media(max-width:560px){.fr{grid-template-columns:1fr 64px}.fr .ft{grid-column:1/3;order:3}}' +
-    '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}' +
-    '.gc{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,60,70,.08)}' +
+    '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}' +
+    '.gc{background:#f6fafa;border-radius:14px;padding:14px 16px;border:1px solid #e2eded}' +
     '.gh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.gt{font-weight:600;font-size:15px;word-break:break-word}' +
     '.gs{font-size:12px;color:#5d7378;margin:2px 0 10px}' +
     '.vd{flex:0 0 auto;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}' +
     '.vk{background:#e0f5ea;color:#14673a}.vw{background:#fdf3d6;color:#7a5a05}.vc{background:#fde6e6;color:#8a2323}.vn{background:#eaf0f0;color:#4a5f63}' +
     '.m{display:grid;grid-template-columns:92px 1fr 38px;gap:8px;align-items:center;font-size:12px;color:#5d7378;padding:2px 0}' +
     '.m b{color:#0b2b31;text-align:right;font-size:12px}.mb{height:6px;background:#e6efef;border-radius:3px;overflow:hidden}.mb div{height:6px;background:#2b9aa0;border-radius:3px}.mb div.red{background:#d9696a}' +
-    '.bl{background:#fff;border-radius:14px;padding:8px 16px;box-shadow:0 1px 3px rgba(0,60,70,.08)}' +
-    '.br{display:grid;grid-template-columns:minmax(90px,200px) 1fr minmax(110px,150px);gap:12px;align-items:center;padding:8px 0;border-top:1px solid #eef3f3;font-size:14px}.br:first-child{border-top:0}' +
+    '.bl{background:#f6fafa;border-radius:14px;padding:4px 16px;border:1px solid #e2eded}' +
+    '.br{display:grid;grid-template-columns:minmax(90px,200px) 1fr minmax(110px,150px);gap:12px;align-items:center;padding:8px 0;border-top:1px solid #e2eded;font-size:14px}.br:first-child{border-top:0}' +
     '.bt{height:10px;background:#e6efef;border-radius:5px;overflow:hidden}.bt div{height:10px;background:#2b9aa0;border-radius:5px}.bv{font-size:12px;color:#5d7378;text-align:right}' +
     '@media(max-width:560px){.br{grid-template-columns:1fr 1fr}.br .bt{grid-column:1/3;order:3}}' +
-    '.dl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.dl a{padding:7px 14px;border-radius:10px;background:#fff;border:1px solid #cfe0e0;color:#00505c;text-decoration:none;font-size:14px}' +
-    '.sc{overflow-x:auto;background:#fff;border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #edf3f3;white-space:nowrap}th{color:#5d7378;font-weight:500}' +
-    '.fold{background:#fff;border-radius:14px;padding:4px 16px;box-shadow:0 1px 3px rgba(0,60,70,.08);margin-top:10px}.fold>summary{cursor:pointer;padding:12px 0;font-weight:600;color:#00505c;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary:after{content:" +";color:#5d7378}.fold[open]>summary:after{content:" \\2212"}' +
-    '.fold dl{margin:0 0 12px}.fold dt{font-weight:600;font-size:14px;margin-top:10px}.fold dd{margin:2px 0 0;font-size:13px;color:#4a5f63}' +
+    '.dl{display:flex;flex-wrap:wrap;gap:8px}.dl a{padding:8px 14px;border-radius:10px;background:#fff;border:1px solid #cfe0e0;color:#00505c;text-decoration:none;font-size:14px}' +
+    '.sc{overflow-x:auto;background:#fff;border-radius:10px;border:1px solid #e2eded}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #edf3f3;white-space:nowrap}th{color:#5d7378;font-weight:500}' +
+    '.fold{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,60,70,.08);margin-top:8px}' +
+    '.fold>summary{cursor:pointer;padding:14px 16px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}.fold>summary::-webkit-details-marker{display:none}' +
+    '.ft1{font-weight:600;color:#00505c;font-size:16px}.ft2{font-size:13px;color:#5d7378;text-align:right;margin-left:auto}' +
+    '.fold>summary:after{content:"+";font-size:20px;line-height:1;color:#2b9aa0;flex:0 0 auto;width:18px;text-align:center}.fold[open]>summary:after{content:"\\2212"}' +
+    '.fb{padding:0 16px 16px}.fold dl{margin:0}.fold dt{font-weight:600;font-size:14px;margin-top:10px}.fold dd{margin:2px 0 0;font-size:13px;color:#4a5f63}' +
+    '.vh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:22px 0 4px}.vh h2{margin:0}.vh span{font-size:13px;color:#5d7378}' +
     '.v{background:#fff;border-radius:12px;margin-bottom:8px;border:1px solid #e2eded;border-left:4px solid #b9c9cb}.v.os{border-left-color:#2fa56a}.v.ow{border-left-color:#e0a21b}.v.od{border-left-color:#d9696a}' +
-    'summary{list-style:none;padding:12px;cursor:pointer}summary::-webkit-details-marker{display:none}' +
+    '.v>summary{list-style:none;padding:12px;cursor:pointer}.v>summary::-webkit-details-marker{display:none}' +
     '.r1{display:flex;justify-content:space-between;gap:8px}.r1 span,.r3{font-size:12px;color:#5d7378}.r2{font-size:13px;color:#5d7378;margin:2px 0 8px}' +
     '.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:8px}.ps{background:#e3f6ec;color:#17603a}.pw{background:#fdf3d6;color:#7a5a05}.pd{background:#fde6e6;color:#8a2323}.pn{background:#eef2f2;color:#4a5f63}' +
     '.bar{height:4px;background:#eef2f2;border-radius:2px;margin-top:10px}.bar div{height:4px;background:#2b9aa0;border-radius:2px}' +
     '.tl{border-top:1px solid #edf3f3;padding:8px 12px 12px}.st{display:flex;gap:10px;font-size:13px;padding:3px 0}.st span:first-child{min-width:54px;color:#7b8f93}' +
+    '.more{margin:26px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#5d7378}' +
     '.note{font-size:12px;color:#5d7378;margin:24px 0 30px}.empty{background:#fff;border-radius:14px;padding:22px;text-align:center;color:#5d7378}' +
     '</style></head><body>' +
-    '<div class="top"><div class="w"><h1>Visit report</h1><div class="showing"><span class="sl">Showing</span><b>' + esc(pageName) + '</b><span class="sd">&middot;</span><b>' + (days === 1 ? 'Today' : 'Last ' + days + ' days') + '</b></div><div class="meta">Times in Sydney &middot; bots left out</div>' +
-    '<div class="pills">' + pill('Today', base + '?days=1' + pq, days === 1) + pill('7 days', base + '?days=7' + pq, days === 7) + pill('30 days', base + '?days=30' + pq, days === 30) +
-    (page ? pill('All pages', base + '?days=' + days, false) : pill('Refinance page', base + '?days=' + days + '&page=refinance', false)) + '</div></div></div>' +
+    '<div class="top"><div class="w"><h1>Visit report</h1><div class="showing"><span class="sl">Page:</span><b>' + esc(pageLabel(page)) + '</b><span class="sd">&middot;</span><b>' + esc(periodLabel) + '</b></div><div class="meta">Times in Sydney &middot; bots left out</div>' +
+    '<div class="prow"><span class="pl">Page</span>' + pagePills + '</div><div class="prow"><span class="pl">Period</span>' + periodPills + '</div></div></div>' +
     '<div class="w main">' +
     (tot ?
-      '<div class="panel"><h2>What this tells you</h2>' + (insights || '<div class="it ti"><i></i><span>Not enough activity yet to say anything useful.</span></div>') + '</div>' +
-      '<div class="panel"><h2>From arriving to booking</h2><p class="sub">' + tot + (tot === 1 ? ' visit' : ' visits') + '. The steps are not strictly in order: someone can click Book without playing the video.</p>' + funnel + '</div>' +
-      cards('Which ads are working', 'One card per ad and placement. The tag is a guide, and it only judges once there are 10 or more visits.', group(visits, function (v) { return v.adLabel + ' | ' + v.source; })) +
-      cards('Which placements are working', 'Where in Facebook or Instagram the ad was shown (Feed, Reels, Stories and so on).', group(visits, function (v) { return v.source; })) +
-      blist('Where visitors are', 'By state, with how many clicked Book.', group(visits, function (v) { return v.state; })) +
-      blist('What visitors use', 'Phone or desktop, and whether they were inside the Facebook or Instagram app.', group(visits, function (v) { return v.device; })) +
-      '<h2>Downloads</h2><div class="dl"><a href="' + base + '/visits.csv?days=' + days + pq + '">Every visit (spreadsheet)</a><a href="' + base + '/scorecard.csv?days=' + days + pq + '">Ad scorecard (spreadsheet)</a></div>' +
-      '<h2>Individual visits</h2><p class="sub">Newest ' + shown.length + '. Tap one to see what that person did, step by step.</p>' + list +
-      '<details class="fold"><summary>Full numbers table</summary>' +
+      '<div class="chips">' + chip(tot, tot === 1 ? 'Visit' : 'Visits') + chip(pc(nEng, tot) + '%', 'Stayed') + chip(pc(nPlay, tot) + '%', 'Played video') + chip(nClick, 'Clicked Book') + '</div>' +
+      '<div class="vh"><h2>Individual visits</h2><span>Newest ' + shown.length + '</span></div><p class="sub">Tap a visit to see what that person did, step by step.</p>' + list +
+      '<div class="more">More detail (tap to open)</div>' +
+      acc('What this tells you', insights ? tips.length + (tips.length === 1 ? ' note' : ' notes') : '', insights || '<div class="it ti"><i></i><span>Not enough activity yet to say anything useful.</span></div>') +
+      acc('From arriving to booking', pc(nClick, tot) + '% clicked Book', '<p class="sub">The steps are not strictly in order: someone can click Book without playing the video.</p>' + funnel) +
+      acc('Which ads are working', group(visits, function (v) { return v.adLabel + ' | ' + v.source; }).length + ' ad and placement combinations', cards('One card per ad and placement. The tag is a guide, and it only judges once there are 10 or more visits.', group(visits, function (v) { return v.adLabel + ' | ' + v.source; }))) +
+      acc('Which placements are working', group(visits, function (v) { return v.source; }).length + ' placements', cards('Where in Facebook or Instagram the ad was shown (Feed, Reels, Stories and so on).', group(visits, function (v) { return v.source; }))) +
+      acc('Where visitors are', group(visits, function (v) { return v.state; }).length + ' states', blist('By state, with how many clicked Book.', group(visits, function (v) { return v.state; }))) +
+      acc('What visitors use', group(visits, function (v) { return v.device; }).length + ' device types', blist('Phone or desktop, and whether they were inside the Facebook or Instagram app.', group(visits, function (v) { return v.device; }))) +
+      acc('Downloads', 'Spreadsheets', '<div class="dl"><a href="' + base + '/visits.csv?days=' + days + pq + '">Every visit (spreadsheet)</a><a href="' + base + '/scorecard.csv?days=' + days + pq + '">Ad scorecard (spreadsheet)</a></div>') +
+      acc('Full numbers table', 'For the detail lovers',
         table('By ad and placement', group(visits, function (v) { return v.adLabel + ' | ' + v.source; }), 'Ad | placement') +
         table('By placement', group(visits, function (v) { return v.source; }), 'Placement') +
         table('By state', group(visits, function (v) { return v.state; }), 'State') +
-        table('By device', group(visits, function (v) { return v.device; }), 'Device') + '<div style="height:12px"></div></details>'
+        table('By device', group(visits, function (v) { return v.device; }), 'Device'))
       : '<div class="empty" style="margin-top:20px">No visits yet for this period. Try a longer period above.</div>') +
-    '<details class="fold"><summary>What the words mean</summary><dl>' +
+    acc('What the words mean', 'Glossary', '<dl>' +
     '<dt>Visit</dt><dd>One person opening the page in one browser tab. Nothing that identifies them is kept.</dd>' +
     '<dt>Stayed</dt><dd>They played the video, scrolled halfway down, or stayed 10 seconds or more.</dd>' +
     '<dt>Left fast</dt><dd>They left within 5 seconds without scrolling, playing or clicking.</dd>' +
     '<dt>Clicked Book</dt><dd>They pressed one of the booking buttons. It does not show whether they finished booking.</dd>' +
     '<dt>Placement</dt><dd>Where the ad appeared, such as Instagram Reels or Facebook Feed. It comes from the link on your Meta ad.</dd>' +
     '<dt>Keep, Watch, Consider cutting, Too early</dt><dd>A quick guide only. Too early means fewer than 10 visits. Keep means booking clicks at or above the average. Consider cutting means most people leave within 5 seconds, or there are no booking clicks while others get some. Everything else is Watch. Use your judgement, especially with small numbers.</dd>' +
-    '<dt>Load</dt><dd>How many seconds the page took to appear, for a typical visit.</dd></dl></details>' +
+    '<dt>Load</dt><dd>How many seconds the page took to appear, for a typical visit.</dd></dl>') +
     '</div><div class="w"><p class="note">This page is private. Please do not share its address.</p></div></body></html>';
   return new Response(html, { headers: Object.assign({ 'content-type': 'text/html; charset=utf-8' }, headers) });
 }
