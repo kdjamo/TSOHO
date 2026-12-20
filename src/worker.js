@@ -5,6 +5,11 @@ const TYPES = new Set(['pageview', 'perf', 'click', 'seen', 'scroll', 'video', '
 const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|facebookcatalog|meta-external|preview|headless|lighthouse|pingdom|uptime|python-requests|curl\/|wget|httpclient/i;
 const TZ = 'Australia/Sydney';
 
+// Visits that come from these big data-centre networks are machines, not people
+// (for example Meta's ad-review browsers). Meta, Amazon, Google, Microsoft, DigitalOcean,
+// OVH, Hetzner, Akamai/Linode, Oracle, Alibaba, Vultr. They are kept but flagged as bots.
+const DATA_CENTRE_ASNS = new Set([32934, 16509, 14618, 15169, 396982, 8075, 14061, 16276, 24940, 63949, 31898, 45102, 20473]);
+
 // Stats older than this many days are cleared out automatically once a week.
 const RETENTION_DAYS = 180;
 
@@ -64,7 +69,7 @@ async function collect(request, env) {
   }
   const ua = request.headers.get('user-agent') || '';
   const cf = request.cf || {};
-  const bot = BOT_RE.test(ua) || cf.verifiedBotCategory ? 1 : 0;
+  const bot = BOT_RE.test(ua) || cf.verifiedBotCategory || DATA_CENTRE_ASNS.has(Number(cf.asn)) ? 1 : 0;
   const t = Math.min(Math.max(parseInt(b.t, 10) || 0, 0), 86400);
 
   await env.DB.prepare(
@@ -165,7 +170,7 @@ SELECT visit_id, page,
   MAX(CASE WHEN type='leave' THEN json_extract(data,'$.vwatched') END) AS vwatched,
   MAX(t) AS last_t
 FROM events
-WHERE ts >= ? AND bot = 0 AND (? = '' OR page = ?)
+WHERE ts >= ? AND bot = 0 AND (? = 1 OR country = 'AU') AND (? = '' OR page = ?)
 GROUP BY visit_id, page
 HAVING SUM(type='pageview') > 0
 ORDER BY ts DESC
@@ -297,7 +302,8 @@ async function report(request, env, url) {
   const page = (url.searchParams.get('page') || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
   const days = Math.min(Math.max(parseInt(url.searchParams.get('days'), 10) || 7, 1), 90);
   const since = Date.now() - days * 86400000;
-  const res = await env.DB.prepare(VISITS_SQL).bind(since, page, page).all();
+  const all = url.searchParams.get('where') === 'all' ? 1 : 0; // 1 = also show visits from outside Australia
+  const res = await env.DB.prepare(VISITS_SQL).bind(since, all, page, page).all();
   const visits = (res.results || []).map(enrich);
   const file = parts[2] || '';
   const base = '/report/' + key;
@@ -441,16 +447,26 @@ async function report(request, env, url) {
   // Pages that have data in this period, so new pages show up here by themselves.
   let pageList = [];
   try {
-    const pr = await env.DB.prepare("SELECT page, COUNT(*) AS c FROM events WHERE ts >= ? AND bot = 0 AND type = 'pageview' GROUP BY page ORDER BY c DESC LIMIT 12").bind(since).all();
+    const pr = await env.DB.prepare("SELECT page, COUNT(*) AS c FROM events WHERE ts >= ? AND bot = 0 AND (? = 1 OR country = 'AU') AND type = 'pageview' GROUP BY page ORDER BY c DESC LIMIT 12").bind(since, all).all();
     pageList = (pr.results || []).map(function (r) { return r.page; });
   } catch (e) {}
   if (page && pageList.indexOf(page) < 0) pageList.push(page);
   const pageLabel = function (p) { return p ? (p === 'refinance' ? 'Refinance page' : String(p).replace(/-/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }) + ' page') : 'All pages'; };
+  const updatedAt = new Date().toLocaleTimeString('en-AU', { timeZone: TZ, hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
   const periodLabel = days === 1 ? 'Today' : 'Last ' + days + ' days';
 
-  const pq = page ? '&page=' + page : '';
+  let overseas = 0;
+  try {
+    const orr = await env.DB.prepare("SELECT COUNT(DISTINCT visit_id) AS c FROM events WHERE ts >= ? AND bot = 0 AND type = 'pageview' AND country != 'AU' AND (? = '' OR page = ?)").bind(since, page, page).first();
+    overseas = (orr && orr.c) || 0;
+  } catch (e) {}
+  const wq = all ? '&where=all' : '';
+  const pq = (page ? '&page=' + page : '') + wq;
+  const geoNote = all
+    ? ' &middot; showing visits from outside Australia too (<a href="' + base + '?days=' + days + (page ? '&page=' + page : '') + '">Australia only</a>)'
+    : (overseas ? ' &middot; ' + overseas + ' visit' + (overseas === 1 ? '' : 's') + ' from outside Australia left out (<a href="' + base + '?days=' + days + (page ? '&page=' + page : '') + '&where=all">show</a>)' : '');
   const pill = function (label, href, on) { return '<a class="' + (on ? 'on' : '') + '" href="' + href + '">' + label + '</a>'; };
-  const pagePills = pageList.map(function (p) { return pill(esc(pageLabel(p)), base + '?days=' + days + '&page=' + p, p === page); }).join('') + pill('All pages', base + '?days=' + days, !page);
+  const pagePills = pageList.map(function (p) { return pill(esc(pageLabel(p)), base + '?days=' + days + '&page=' + p + wq, p === page); }).join('') + pill('All pages', base + '?days=' + days + wq, !page);
   const periodPills = pill('Today', base + '?days=1' + pq, days === 1) + pill('7 days', base + '?days=7' + pq, days === 7) + pill('30 days', base + '?days=30' + pq, days === 30);
 
   // Manage pages: every page that has data, whether it is recording, and the switches.
@@ -484,10 +500,11 @@ async function report(request, env, url) {
     '*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#eff5f5;color:#0b2b31;line-height:1.5}' +
     '.top{background:linear-gradient(135deg,#00505c,#1f8a90);color:#fff;padding:22px 16px 56px}' +
     '.w{max-width:980px;margin:0 auto;padding:0 16px}.top .w{padding:0}' +
-    'h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}.meta{font-size:13px;opacity:.85}' +
+    'h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}.meta{font-size:13px;opacity:.85}.meta a{color:#6ee0d6}' +
     '.showing{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;color:#00505c;border-radius:12px;padding:10px 16px;margin:8px 0 6px;font-size:20px;box-shadow:0 2px 8px rgba(0,40,50,.25)}.showing .sl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#5d7378}.showing .sd{color:#9bb}' +
     '.prow{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prow .pl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;opacity:.8;min-width:54px}' +
     '.prow a{padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-size:14px;border:1px solid rgba(255,255,255,.28)}' +
+    '.prow a.rf{background:#6ee0d6;color:#00505c;font-weight:700;border-color:#6ee0d6;padding:9px 20px;font-size:15px}.prow .up{font-size:13px;opacity:.85}' +
     '.prow a.on{background:#fff;color:#00505c;font-weight:700;box-shadow:0 0 0 3px rgba(255,255,255,.35)}.prow a.on:before{content:"\\2713  "}' +
     '.main{margin-top:-36px}' +
     '.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}@media(min-width:700px){.chips{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
@@ -533,8 +550,9 @@ async function report(request, env, url) {
     '.pn2{background:#fdf3d6;color:#7a5a05;border-radius:14px;padding:12px 16px;margin-bottom:10px}' +
     '.note{font-size:12px;color:#5d7378;margin:24px 0 30px}.empty{background:#fff;border-radius:14px;padding:22px;text-align:center;color:#5d7378}' +
     '</style></head><body>' +
-    '<div class="top"><div class="w"><h1>Visit report</h1><div class="showing"><span class="sl">Page:</span><b>' + esc(pageLabel(page)) + '</b><span class="sd">&middot;</span><b>' + esc(periodLabel) + '</b></div><div class="meta">Times in Sydney &middot; bots left out</div>' +
-    '<div class="prow"><span class="pl">Page</span>' + pagePills + '</div><div class="prow"><span class="pl">Period</span>' + periodPills + '</div></div></div>' +
+    '<div class="top"><div class="w"><h1>Visit report</h1><div class="showing"><span class="sl">Page:</span><b>' + esc(pageLabel(page)) + '</b><span class="sd">&middot;</span><b>' + esc(periodLabel) + '</b></div><div class="meta">Times in Sydney &middot; bots left out' + geoNote + '</div>' +
+    '<div class="prow"><span class="pl">Page</span>' + pagePills + '</div><div class="prow"><span class="pl">Period</span>' + periodPills + '</div>' +
+    '<div class="prow"><span class="pl"></span><a class="rf" href="' + base + '?days=' + days + pq + '">&#8635; Refresh</a><span class="up">Updated ' + esc(updatedAt) + '</span></div></div></div>' +
     '<div class="w main">' + pausedNote +
     (tot ?
       '<div class="chips">' + chip(tot, (tot === 1 ? 'Visit' : 'Visits') + (nPeople !== tot ? ' (' + nPeople + (nPeople === 1 ? ' person)' : ' people)') : '')) + chip(pc(nEng, tot) + '%', 'Stayed') + chip(pc(nPlay, tot) + '%', 'Played video') + chip(nClick, 'Clicked Book') + '</div>' +
